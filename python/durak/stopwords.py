@@ -378,6 +378,13 @@ def list_stopwords(
 
 @dataclass(frozen=True)
 class StopwordSnapshot:
+    """Immutable representation of a stopword manager state.
+
+    Attributes:
+        stopwords: Frozen set of active stopwords.
+        keep_words: Frozen set of words excluded from stopword removal.
+        case_sensitive: Whether stopword matching is case-sensitive.
+    """
     stopwords: frozenset[str]
     keep_words: frozenset[str]
     case_sensitive: bool
@@ -433,10 +440,20 @@ class StopwordManager:
 
     @property
     def stopwords(self) -> frozenset[str]:
+        """Return the active stopword set.
+
+        Returns:
+            Frozen set containing all currently active stopwords.
+        """
         return frozenset(self._stopwords)
 
     @property
     def keep_words(self) -> frozenset[str]:
+        """Return words excluded from stopword matching.
+
+        Returns:
+            Frozen set of words that should never be treated as stopwords.
+        """
         return frozenset(self._keep_words)
 
     def snapshot(self) -> StopwordSnapshot:
@@ -448,6 +465,15 @@ class StopwordManager:
         return StopwordSnapshot(self.stopwords, self.keep_words, self.case_sensitive)
 
     def is_stopword(self, token: str | None) -> bool:
+        """Check whether a token is managed as a stopword.
+
+        Args:
+            token: Token to check. If None, the method returns False.
+
+        Returns:
+            True if the token is in the stopword set and not in the keep list,
+            otherwise False.
+        """
         if token is None:
             return False
         normalized = _normalize(token, case_sensitive=self.case_sensitive)
@@ -571,7 +597,19 @@ class StopwordManager:
         keep: Iterable[str] | None = None,
         case_sensitive: bool = False,
     ) -> StopwordManager:
-        """Factory that loads base words from metadata-defined resources."""
+        """Create a manager from metadata-defined stopword resources.
+
+        Args:
+            resource_names: Resource names to load. Defaults to the base Turkish
+                stopword resource when omitted.
+            metadata_path: Optional path to the stopword metadata JSON file.
+            additions: Additional stopwords to include.
+            keep: Words that should never be treated as stopwords.
+            case_sensitive: If True, preserve case during stopword matching.
+
+        Returns:
+            A StopwordManager initialized with the selected resources.
+        """
         names = (
             tuple(resource_names)
             if resource_names
